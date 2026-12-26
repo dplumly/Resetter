@@ -81,6 +81,7 @@ input#homeUrlField {
 #saveRootContainer {
     margin: 0 auto;
     display: table;
+    /* background-color: #505050; */
 }
 
 #homepageHeader {
@@ -123,7 +124,7 @@ span#storedHomeUrl { color: #FFB400; }
 /*==============================================
 Home page dont run
 ==============================================*/
-#modalButtonsBackground {
+#modalButtonsBackground, #saveRootBackground {
     background-color: #505050;
     padding: 15px 30px;
 }
@@ -171,7 +172,6 @@ Home page dont run
 
 
 /*============  Buttons  ==============*/
-
 #homepageExclusionContainerBackground {
     background-color: #505050;
     padding: 15px 30px;
@@ -192,7 +192,7 @@ input::placeholder {
 
 #saveButton, #removeButton, #toggleVisibility, #saveHomepageButton, #removeHomepageButton {
     padding: 5px 10px;
-    margin: 5px 15px 5px 0;
+    margin: 0px 15px 5px 0;
     cursor: pointer;
     border-style: none;
     border-radius: 20px;
@@ -214,7 +214,7 @@ input::placeholder {
 #removeButton, #removeHomepageButton {
     background-color: #FF6B6B;
     color: #3B3B3B;
-    margin-top: 10px;
+    /* margin-top: 10px; */
 }
 
 /*============  Hidden reset button  ==============*/
@@ -227,18 +227,20 @@ input::placeholder {
 #buttonContainer { margin: 3px 0 15px 0; }
 
 /*============  Disable timer  ==============*/
-#disableTImeout {
+.checkbox {
     zoom: 2;
     margin-right: 5px;
     vertical-align: middle;
 }
 
-#disableTimeoutLabel {
+.checkboxLabel {
     vertical-align: middle;
     color: #ffffff;
     font-family: 'Poppins-Regular', Sans-Serif;
     font-size: 12px;
 }
+
+
 
 /*============  Timeout duration  ==============*/
 #timeoutDurationContainer {
@@ -260,6 +262,16 @@ input::placeholder {
 
 #timeoutDuration { accent-color: #00A8E8; }
 
+
+/*============  View Modal styling  ==============*/
+.checkboxRow {
+    margin-left: 40px;
+}
+
+#previewModalLabel {
+    margin-left: 0 !important;
+}
+
 /*============  Button color pickers  ==============*/
 #modalHeader {
     color: #00A8E8;
@@ -274,7 +286,7 @@ input::placeholder {
     color: #ffffff;
     font-family: 'Poppins-Regular', Sans-Serif;
     margin-left: 10px;
-    vertical-align: super;
+    /* vertical-align: super; */
     font-size: 12px;
 }
 
@@ -320,7 +332,7 @@ input::placeholder {
 #cornerRadiusContainer label {
     color: #ffffff;
     margin-left: 20px;
-    vertical-align: bottom;
+    /* vertical-align: bottom; */
     font-family: 'Poppins-Regular', Sans-Serif;
 }
 
@@ -330,15 +342,16 @@ input::placeholder {
     margin-left: 10px;
     color: #ffffff;
     position: relative;
-     font-family: 'Poppins-Light', Sans-Serif;
+    font-family: 'Poppins-Light', Sans-Serif;
     font-size: 12px;
+    /* bottom: 5px; */
 }
 
 
 /*==============================================
 reload93451 button styles
 ==============================================*/
-#reload93451 {
+/* #reload93451 {
     position: absolute;
     height: 100px;
     width: 100px;
@@ -351,6 +364,29 @@ reload93451 button styles
 #reload93451.isVisible {
   background-color: #3B3B3B;
   border: 3px solid #00A8E8 ;
+} */
+
+#reload93451 {
+    position: absolute;
+    height: 100px;
+    width: 100px;
+    top: 0;
+    left: 0;
+    z-index: 100000;
+    background-color: transparent; 
+    color: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    user-select: none;
+    cursor: default;
+}
+
+#reload93451.isVisible {
+    background-color: #3B3B3B;
+    border: 3px solid #00A8E8;
+    color: #FFB400;
 }
 
 

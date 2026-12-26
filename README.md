@@ -20,6 +20,8 @@ Chrome extension with two purposes.
 
 - Ability to toggle on or off the hidden reset button to identify the location (upper left).
 
+- Ability to disable right click.
+
 
 <br>
 <br>

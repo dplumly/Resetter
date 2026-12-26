@@ -5,18 +5,38 @@
 ////////////////////////////////////////////////////////////////////////////
 const hiddenResetButton = document.createElement("div");
 hiddenResetButton.setAttribute("id", "reload93451");
+hiddenResetButton.textContent = "Triple tap"; 
 document.body.append(hiddenResetButton);
+
+////////////////////////////////////////////////////////////////////////////
+// Global state flags
+////////////////////////////////////////////////////////////////////////////
+let rightClickLocked = false;
+let isPreviewingModal = false;
+let timeoutID;
+let timeLeft = 10;
+let timeOutTotalTime = 60000;
+let intervalId = null;
+let timeoutDisabled = false;
 
 ////////////////////////////////////////////////////////////////////////////
 // Listen for changes from popup
 ////////////////////////////////////////////////////////////////////////////
 chrome.runtime.onMessage.addListener(function(request) {
-    if (request.message) {
+    if (request.type === "toggleResetButton") {
         const makeVisible = document.getElementById('reload93451');
-        makeVisible.classList.toggle('isVisible');
+        if (makeVisible) {
+            makeVisible.classList.toggle('isVisible', request.visible);
+        }
     }
     if (request.type === "toggleTimeout") {
         handleTimeoutToggle(request.disabled);
+    }
+    if (request.type === "toggleRightClickLock") {
+        rightClickLocked = request.locked;
+    }
+    if (request.type === "toggleModalPreview") {
+        handleModalPreview(request.preview);
     }
     if (request.type === "updateButtonStyling") {
         updateButtonStyling(request.styling);
@@ -32,8 +52,11 @@ chrome.runtime.onMessage.addListener(function(request) {
     }
 });
 
-document.getElementById('reload93451').addEventListener('click', () => {
-    reloadPageOrRedirect();
+document.getElementById('reload93451').addEventListener('click', (event) => {
+    if (event.detail === 3) {
+        console.log('Triple click detected!');
+        reloadPageOrRedirect();
+    }
 });
 
 ////////////////////////////////////////////////////////////////////////////
@@ -45,7 +68,6 @@ function startURLMonitoring() {
     setInterval(() => {
         const newUrl = window.location.href;
         if (currentUrl !== newUrl) {
-            // console.log("URL changed:", currentUrl, "→", newUrl);
             currentUrl = newUrl;
             setTimeout(() => checkAndUpdateTimeoutStatus(), 500);
         }
@@ -57,18 +79,11 @@ startURLMonitoring();
 ////////////////////////////////////////////////////////////////////////////
 // Home URL Check (single URL for both redirect and exclusion)
 ////////////////////////////////////////////////////////////////////////////
-
 function isCurrentPageHome(homeUrl) {
     if (!homeUrl) return false;
     
     const currentUrl = window.location.href;
     const trimmedHome = homeUrl.trim();
-    
-    // console.log("=== HOME URL COMPARISON ===");
-    // console.log("Current URL:", currentUrl);
-    // console.log("Home URL:", trimmedHome);
-    // console.log("Match?", currentUrl === trimmedHome);
-    // console.log("===========================");
     
     return currentUrl === trimmedHome;
 }
@@ -78,18 +93,14 @@ function checkAndUpdateTimeoutStatus() {
         const homeUrl = result.homeUrl;
         const globalDisable = result.disableTimeout === true;
 
-        // If globally disabled, turn off timeout
         if (globalDisable) {
             handleTimeoutToggle(true);
             return;
         }
 
-        // If current page is the home URL, disable timeout
         if (homeUrl && isCurrentPageHome(homeUrl)) {
-            // console.log("Current page IS home → disable timeout");
             handleTimeoutToggle(true);
         } else {
-            // console.log("Current page is NOT home → enable timeout");
             handleTimeoutToggle(false);
         }
     });
@@ -105,16 +116,12 @@ function reloadPageOrRedirect() {
         if (homeUrl && homeUrl.trim() !== '') {
             let finalUrl = homeUrl.trim();
             
-            // Add https:// if no protocol specified
             if (!finalUrl.match(/^https?:\/\//i)) {
                 finalUrl = 'https://' + finalUrl;
             }
             
-            // console.log("Redirecting to home:", finalUrl);
             window.location.href = finalUrl;
         } else {
-            // No home URL set, just reload current page
-            // console.log("Reloading current page");
             window.location.reload(true);
         }
     });
@@ -123,12 +130,6 @@ function reloadPageOrRedirect() {
 ////////////////////////////////////////////////////////////////////////////
 // Timeout modal elements
 ////////////////////////////////////////////////////////////////////////////
-let timeoutID;
-let timeLeft = 10;
-let timeOutTotalTime = 60000;
-let intervalId = null;
-let timeoutDisabled = false;
-
 const modalBackground = document.createElement("div");
 modalBackground.id = "modalBackground993451";
 
@@ -162,30 +163,65 @@ timeoutModal.appendChild(timer993451);
 document.body.appendChild(timeoutModal);
 document.body.appendChild(modalBackground);
 
-restartButton.addEventListener('click', (event) => {
-    event.stopPropagation();
-    reloadPageOrRedirect();
-});
+function showModalElements() {
+    timeoutModal.style.display = 'block';
+    modalBackground.style.display = 'block';
+    timer993451.style.display = 'inline-block';
+    continueButton.style.display = 'inline-block';
+    restartButton.style.display = 'inline-block';
+}
 
-continueButton.addEventListener('click', (event) => {
-    event.stopPropagation();
-    
-    // Hide modal
+function hideModalElements() {
     timeoutModal.style.display = 'none';
     modalBackground.style.display = 'none';
     timer993451.style.display = 'none';
     continueButton.style.display = 'none';
     restartButton.style.display = 'none';
+}
+
+restartButton.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (isPreviewingModal) {
+        handleModalPreview(false);
+        return;
+    }
+    reloadPageOrRedirect();
+});
+
+continueButton.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (isPreviewingModal) {
+        handleModalPreview(false);
+        return;
+    }
     
-    // Reset timers
+    hideModalElements();
     clearInterval(intervalId);
     clearTimeout(timeoutID);
     
     if (!timeoutDisabled) {
         startTimer();
     }
-    // console.log("Continue clicked → timer reset");
 });
+
+////////////////////////////////////////////////////////////////////////////
+// Modal Preview Toggle
+////////////////////////////////////////////////////////////////////////////
+function handleModalPreview(preview) {
+    isPreviewingModal = preview;
+
+    if (preview) {
+        clearInterval(intervalId);
+        clearTimeout(timeoutID);
+        timer993451.innerHTML = "10";
+        showModalElements();
+    } else {
+        hideModalElements();
+        if (!timeoutDisabled) {
+            startTimer();
+        }
+    }
+}
 
 ////////////////////////////////////////////////////////////////////////////
 // Event listeners for timer reset
@@ -218,7 +254,7 @@ function updateButtonCornerRadius(radiusValue) {
 
 function updateTimeoutDuration(durationSeconds) {
     timeOutTotalTime = durationSeconds * 1000;
-    if (!timeoutDisabled) {
+    if (!timeoutDisabled && !isPreviewingModal) {
         clearTimeout(timeoutID);
         startTimer();
     }
@@ -230,28 +266,39 @@ function handleTimeoutToggle(disabled) {
     if (disabled) {
         clearTimeout(timeoutID);
         clearInterval(intervalId);
-        timeoutModal.style.display = 'none';
-        modalBackground.style.display = 'none';
-        timer993451.style.display = 'none';
-        continueButton.style.display = 'none';
-        restartButton.style.display = 'none';
-    } else {
-        startTimer();
+        if (!isPreviewingModal) {
+            hideModalElements();
+        }
+    } else if (!isPreviewingModal) {
+        setup();
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////
 // Chrome storage initialization
 ////////////////////////////////////////////////////////////////////////////
-chrome.storage.local.get(['disableTimeout', 'buttonStyling', 'cornerRadius', 'timeoutDuration', 'homeUrl'], (result) => {
+chrome.storage.local.get([
+    'disableTimeout', 
+    'lockRightClick', 
+    'showResetButton', 
+    'buttonStyling', 
+    'cornerRadius', 
+    'timeoutDuration', 
+    'homeUrl'
+], (result) => {
     const globalDisabled = result.disableTimeout === true;
     const homeUrl = result.homeUrl;
     const onHomePage = homeUrl && isCurrentPageHome(homeUrl);
     
-    // Disable timeout if globally disabled OR if on home page
+    rightClickLocked = result.lockRightClick === true;
+
+    const resetBtn = document.getElementById('reload93451');
+    if (resetBtn) {
+        resetBtn.classList.toggle('isVisible', result.showResetButton === true);
+    }
+
     timeoutDisabled = globalDisabled || onHomePage;
     
-    // Default button styles
     const styling = result.buttonStyling || {
         continueBgColor: '#09a49a',
         continueTextColor: '#ffffff',
@@ -272,20 +319,16 @@ chrome.storage.local.get(['disableTimeout', 'buttonStyling', 'cornerRadius', 'ti
 // Reset timer and modal
 ////////////////////////////////////////////////////////////////////////////
 function startTimer() {
-    if (timeoutDisabled) return;
+    if (timeoutDisabled || isPreviewingModal) return;
+    clearTimeout(timeoutID);
     timeoutID = setTimeout(goInactive, timeOutTotalTime);
 }
 
 function resetTimer(event) {
+    if (isPreviewingModal) return;
     if (event && event.target.id === 'restart993451') return;
     
-    // Hide modal + elements
-    timeoutModal.style.display = 'none';
-    modalBackground.style.display = 'none';
-    timer993451.style.display = 'none';
-    continueButton.style.display = 'none';
-    restartButton.style.display = 'none';
-    
+    hideModalElements();
     clearInterval(intervalId);
     clearTimeout(timeoutID);
     
@@ -293,14 +336,9 @@ function resetTimer(event) {
 }
 
 function goInactive() {
-    if (timeoutDisabled) return;
+    if (timeoutDisabled || isPreviewingModal) return;
     
-    // Show modal immediately
-    timeoutModal.style.display = 'block';
-    modalBackground.style.display = 'block';
-    timer993451.style.display = 'inline-block';
-    continueButton.style.display = 'inline-block';
-    restartButton.style.display = 'inline-block';
+    showModalElements();
     
     timeLeft = 10;
     timer993451.innerHTML = String(timeLeft);
@@ -317,3 +355,40 @@ function goInactive() {
         }
     }, 1000);
 }
+
+////////////////////////////////////////////////////////////////////////////
+// Right-Click & Keyboard Shortcut Lock
+////////////////////////////////////////////////////////////////////////////
+
+// 1. Block Right-Click Context Menu globally when locked
+window.addEventListener('contextmenu', function (e) {
+    if (!rightClickLocked) return;
+    e.preventDefault();
+    e.stopPropagation();
+}, true);
+
+// 2. Block Keyboard Shortcuts often used to break out or open developer tools
+window.addEventListener('keydown', function (e) {
+    if (!rightClickLocked) return;
+
+    // F12 (DevTools)
+    if (e.key === 'F12') {
+        e.preventDefault();
+    }
+    // Ctrl+Shift+I / Cmd+Option+I (Inspect Element)
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'i') {
+        e.preventDefault();
+    }
+    // Ctrl+Shift+J / Cmd+Option+J (Console)
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+    }
+    // Ctrl+U (View Source)
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
+        e.preventDefault();
+    }
+    // Ctrl+P (Print)
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+    }
+}, true);
